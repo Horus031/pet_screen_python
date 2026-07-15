@@ -11,12 +11,19 @@ from pathlib import Path
 from PIL import Image, ImageTk
 
 
-CELL_W = 192
-CELL_H = 208
+COLUMNS = 8
+ROWS = 9
 TRANSPARENT_KEY = "#00ff00"
 WINDOW_TRANSPARENT_KEY = "#010203"
 ORIGINAL_FACING = -1
 DIRECTIONAL_STATES = {"hop_left", "hop_right"}
+HOP_AIR_FRAME_INDEX = 2
+
+
+def bundled_path(filename: str) -> Path:
+    if hasattr(sys, "_MEIPASS"):
+        return Path(getattr(sys, "_MEIPASS")) / filename
+    return Path(__file__).with_name(filename)
 
 
 @dataclass(frozen=True)
@@ -28,7 +35,7 @@ class Animation:
 
 
 ANIMATIONS: dict[str, Animation] = {
-    "idle": Animation(0, (0, 1, 2, 3, 4, 5), (280, 110, 110, 140, 140, 320)),
+    "idle": Animation(0, (0, 1, 2, 3, 4, 5, 6), (280, 110, 110, 140, 140, 220, 320)),
     "hop_right": Animation(1, tuple(range(8)), (120, 120, 120, 120, 120, 120, 120, 220)),
     "hop_left": Animation(2, tuple(range(8)), (120, 120, 120, 120, 120, 120, 120, 220)),
     "chomp": Animation(3, (0, 1, 2, 3), (140, 140, 140, 280), loop=False),
@@ -81,19 +88,21 @@ class FrogScreenPet:
 
     def _load_frames(self, scale: float) -> dict[str, dict[int, list[ImageTk.PhotoImage]]]:
         sheet = Image.open(self.sprite_path).convert("RGBA")
+        cell_w = sheet.width // COLUMNS
+        cell_h = sheet.height // ROWS
         raw_cells: dict[str, list[Image.Image]] = {}
-        idle_target = self._median_visible_size(sheet, ANIMATIONS["idle"])
+        idle_target = self._median_visible_size(sheet, ANIMATIONS["idle"], cell_w, cell_h)
 
         for name, anim in ANIMATIONS.items():
             cells: list[Image.Image] = []
             for column in anim.frames:
-                box = (column * CELL_W, anim.row * CELL_H, (column + 1) * CELL_W, (anim.row + 1) * CELL_H)
+                box = (column * cell_w, anim.row * cell_h, (column + 1) * cell_w, (anim.row + 1) * cell_h)
                 cell = sheet.crop(box)
                 if name in {"hop_left", "hop_right"} and self.args.normalize_hops:
-                    cell = self._normalize_visible_size(cell, idle_target)
+                    cell = self._normalize_visible_size(cell, idle_target, cell_w, cell_h)
                 cell = self._harden_alpha(cell, self.args.alpha_threshold)
                 if scale != 1:
-                    size = (max(1, round(CELL_W * scale)), max(1, round(CELL_H * scale)))
+                    size = (max(1, round(cell_w * scale)), max(1, round(cell_h * scale)))
                     cell = cell.resize(size, Image.Resampling.NEAREST)
                 cells.append(cell)
             raw_cells[name] = cells
@@ -113,11 +122,11 @@ class FrogScreenPet:
                 }
         return frames
 
-    def _median_visible_size(self, sheet: Image.Image, anim: Animation) -> tuple[int, int]:
+    def _median_visible_size(self, sheet: Image.Image, anim: Animation, cell_w: int, cell_h: int) -> tuple[int, int]:
         widths: list[int] = []
         heights: list[int] = []
         for column in anim.frames:
-            box = (column * CELL_W, anim.row * CELL_H, (column + 1) * CELL_W, (anim.row + 1) * CELL_H)
+            box = (column * cell_w, anim.row * cell_h, (column + 1) * cell_w, (anim.row + 1) * cell_h)
             bbox = sheet.crop(box).getbbox()
             if bbox:
                 widths.append(bbox[2] - bbox[0])
@@ -126,7 +135,7 @@ class FrogScreenPet:
         heights.sort()
         return widths[len(widths) // 2], heights[len(heights) // 2]
 
-    def _normalize_visible_size(self, cell: Image.Image, target: tuple[int, int]) -> Image.Image:
+    def _normalize_visible_size(self, cell: Image.Image, target: tuple[int, int], cell_w: int, cell_h: int) -> Image.Image:
         bbox = cell.getbbox()
         if not bbox:
             return cell
@@ -139,13 +148,13 @@ class FrogScreenPet:
 
         new_size = (max(1, round(source_w * scale)), max(1, round(source_h * scale)))
         content = content.resize(new_size, Image.Resampling.NEAREST)
-        out = Image.new("RGBA", (CELL_W, CELL_H), (1, 2, 3, 0))
+        out = Image.new("RGBA", (cell_w, cell_h), (1, 2, 3, 0))
         center_x = (bbox[0] + bbox[2]) / 2
         bottom_y = bbox[3]
         x = round(center_x - new_size[0] / 2)
         y = round(bottom_y - new_size[1])
-        x = max(0, min(CELL_W - new_size[0], x))
-        y = max(0, min(CELL_H - new_size[1], y))
+        x = max(0, min(cell_w - new_size[0], x))
+        y = max(0, min(cell_h - new_size[1], y))
         out.alpha_composite(content, (x, y))
         return out
 
@@ -249,7 +258,10 @@ class FrogScreenPet:
             return
 
         self.direction = 1 if self.state == "hop_right" else -1
-        self.x += self.direction * self.args.speed
+        frame_speed = self.args.speed
+        if self.frame_index == HOP_AIR_FRAME_INDEX:
+            frame_speed += self.args.hop_air_x_boost
+        self.x += self.direction * frame_speed
 
         if self.x <= 0:
             self.x = 0
@@ -291,13 +303,14 @@ class FrogScreenPet:
 
 
 def parse_args() -> argparse.Namespace:
-    default_sprite = Path(__file__).with_name("spritesheet.webp")
+    default_sprite = bundled_path("spritesheet.webp")
     parser = argparse.ArgumentParser(description="Run Mochi Pacman Frog as a transparent desktop pet.")
     parser.add_argument("--spritesheet", default=str(default_sprite), help="Path to the v2 pet spritesheet PNG/WebP.")
     parser.add_argument("--scale", type=float, default=0.65, help="Sprite scale. 0.65 is a good laptop-size default.")
     parser.add_argument("--bottom-margin", type=int, default=8, help="Pixels above the bottom of the primary screen.")
     parser.add_argument("--start-x", type=int, default=120, help="Initial X position.")
     parser.add_argument("--speed", type=float, default=11, help="Pixels moved per hop animation frame.")
+    parser.add_argument("--hop-air-x-boost", type=float, default=26, help="Extra horizontal pixels moved on hop frame index 2.")
     parser.add_argument("--decision-every", type=float, default=3.5, help="Seconds between autonomous behavior choices.")
     parser.add_argument("--tongue-radius", type=float, default=150, help="Mouse distance that triggers tongue catching.")
     parser.add_argument("--attention-radius", type=float, default=260, help="Mouse distance that triggers attention behavior.")

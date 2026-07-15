@@ -3,6 +3,17 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+# Local environments
+.venv/
+.venv*/
+.pyuserbase/
+
+# Local sprite recrop intermediates
+spritesheet_packed_backup.webp
+spritesheet_recropped.png
+spritesheet_recropped.webp
+recrop_report.txt
+
 # C extensions
 *.so
 
