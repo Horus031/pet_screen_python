@@ -12,6 +12,7 @@ A tiny Windows desktop pet made from a pixel-art Pacman frog spritesheet. It sit
 - Sleep state after inactivity, holding on the lying/resting frame.
 - Runtime left/right mirroring for idle, sleep, happy, tongue, chomp, jump, and attention states.
 - Runtime alpha cleanup to reduce green halos around the sprite.
+- Per-pet randomized speech bubbles.
 
 ## Requirements
 
@@ -33,6 +34,12 @@ From this folder:
 
 ```bat
 python frog_screen_pet.py
+```
+
+The default profile is `frog`; it can also be selected explicitly:
+
+```bat
+python frog_screen_pet.py --pet frog
 ```
 
 Or use the included launcher:
@@ -72,7 +79,6 @@ dist\MochiPacmanFrog.exe
 - Move the mouse near the frog to make it pay attention.
 - Move the mouse very close to trigger the tongue flick.
 - Leave it alone for 30 minutes and it will sleep.
-- Right-click the frog to exit.
 - Press `Esc` while the pet has focus to exit.
 - In `--click-through` mode, close it from Terminal with `Ctrl+C` or Task Manager.
 
@@ -92,6 +98,8 @@ Common options:
 
 | Option | Default | Description |
 | --- | ---: | --- |
+| `--pet` | `frog` | Pet profile selected from `src/pets/`. |
+| `--spritesheet` | profile default | Override the profile's spritesheet. |
 | `--scale` | `0.65` | Visual size of the pet. |
 | `--bottom-margin` | `8` | Pixels above the bottom of the screen. |
 | `--speed` | `11` | Horizontal pixels moved per hop frame. |
@@ -145,7 +153,19 @@ python frog_screen_pet.py --click-through
 
 ## Project Files
 
-- `frog_screen_pet.py` - main app.
+- `frog_screen_pet.py` - minimal executable entry point.
+- `src/app.py` - application controller and animation tick.
+- `src/cli.py` - command-line parsing and application startup.
+- `src/models.py` - animation definitions and mutable runtime pet state.
+- `src/config.py` - shared runtime configuration.
+- `src/behavior.py` - mouse reactions, sleeping, and autonomous decisions.
+- `src/movement.py` - movement and screen-edge handling.
+- `src/rendering.py` - spritesheet loading and frame preparation.
+- `src/window.py` - Tkinter and Windows window integration.
+- `src/resources.py` - source/PyInstaller resource lookup.
+- `src/speech.py` - per-pet random dialogue scheduling and speech state.
+- `src/speech_window.py` - speech-bubble drawing and screen positioning.
+- `src/pets/` - per-pet profiles; the frog definition lives in `frog.py`.
 - `spritesheet.webp` - v2 sprite atlas used by the app.
 - `run_frog_pet.bat` - source launcher for Windows.
 - `build_exe.bat` - PyInstaller build launcher.
