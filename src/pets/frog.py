@@ -32,6 +32,6 @@ FROG_PROFILE = PetProfile(
         "Hôm nay là một ngày xanh lá.",
         "Đừng quên uống nước!",
     ),
-    speech_interval_seconds=(12.0, 30.0),
-    speech_duration_seconds=3.5,
+    speech_interval_seconds=(5, 6),
+    speech_duration_seconds=1,
 )

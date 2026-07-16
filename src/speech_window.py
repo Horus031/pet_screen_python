@@ -8,7 +8,7 @@ from .config import WINDOW_TRANSPARENT_KEY
 class SpeechWindow:
     WIDTH = 220
     HEIGHT = 82
-    GAP_ABOVE_PET = 8
+    GAP_ABOVE_PET = 3
 
     def __init__(self, parent: tk.Tk) -> None:
         self.window = tk.Toplevel(parent)
