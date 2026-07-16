@@ -2,19 +2,28 @@
 setlocal
 
 set "APP_NAME=MochiPacmanFrog"
-set "PYTHONNOUSERSITE=1"
-set "PYTHONUSERBASE=%~dp0.pyuserbase"
+set "PROJECT_DIR=%~dp0"
+set "PYTHON=%PROJECT_DIR%venv\Scripts\python.exe"
 
-if not exist "%PYTHONUSERBASE%" mkdir "%PYTHONUSERBASE%"
+if not exist "%PYTHON%" set "PYTHON=python"
 
-python -m PyInstaller ^
-  --noconfirm ^
-  --clean ^
-  --windowed ^
-  --onefile ^
-  --name "%APP_NAME%" ^
-  --add-data "spritesheet.webp;." ^
-  frog_screen_pet.py
+"%PYTHON%" -c "import PyInstaller" >nul 2>&1
+if errorlevel 1 (
+  echo ERROR: PyInstaller is not installed for "%PYTHON%".
+  echo Install it with: "%PYTHON%" -m pip install -r requirements-build.txt
+  exit /b 1
+)
+
+pushd "%PROJECT_DIR%"
+"%PYTHON%" -m PyInstaller --noconfirm --clean MochiPacmanFrog.spec
+if errorlevel 1 (
+  set "BUILD_EXIT=%ERRORLEVEL%"
+  popd
+  echo ERROR: Build failed.
+  exit /b %BUILD_EXIT%
+)
+popd
 
 echo.
 echo Built dist\%APP_NAME%.exe
+exit /b 0
