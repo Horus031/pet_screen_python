@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from .base import PetProfile
+from .cat import CAT_PROFILE
 from .frog import FROG_PROFILE
 
 
 PET_PROFILES: dict[str, PetProfile] = {
+    CAT_PROFILE.name: CAT_PROFILE,
     FROG_PROFILE.name: FROG_PROFILE,
 }
 

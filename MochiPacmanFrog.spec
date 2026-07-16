@@ -5,7 +5,10 @@ a = Analysis(
     ['frog_screen_pet.py'],
     pathex=[],
     binaries=[],
-    datas=[('spritesheet.webp', '.')],
+    datas=[
+        ('spritesheet.webp', '.'),
+        ('assets/pets/cat/spritesheet.webp', 'assets/pets/cat'),
+    ],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
