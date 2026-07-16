@@ -42,6 +42,12 @@ The default profile is `frog`; it can also be selected explicitly:
 python frog_screen_pet.py --pet frog
 ```
 
+Run the cat profile:
+
+```bat
+python frog_screen_pet.py --pet cat
+```
+
 Or use the included launcher:
 
 ```bat
@@ -67,6 +73,23 @@ The app will be created at:
 ```text
 dist\MochiPacmanFrog.exe
 ```
+
+## Normalize A Sprite Sheet
+
+The reusable recrop tool detects transparent sprite components, merges nearby
+detached fragments, and writes them into a uniform grid:
+
+```bat
+python tools\recrop_spritesheet.py ^
+  cat_sprite_sheet_fullhd_transparent.png ^
+  assets\pets\cat\spritesheet.webp ^
+  --frame-counts 7,8,7,5,6,7,8,8,8 ^
+  --report assets\pets\cat\recrop_report.txt
+```
+
+The frame-count list describes the number of frames expected in each source
+row. Component thresholds and output cell dimensions can be adjusted through
+the tool's CLI options.
 
 Run the exe:
 
@@ -166,6 +189,7 @@ python frog_screen_pet.py --click-through
 - `src/speech.py` - per-pet random dialogue scheduling and speech state.
 - `src/speech_window.py` - speech-bubble drawing and screen positioning.
 - `src/pets/` - per-pet profiles; the frog definition lives in `frog.py`.
+- `tools/recrop_spritesheet.py` - normalize loosely arranged transparent sprite sheets.
 - `spritesheet.webp` - v2 sprite atlas used by the app.
 - `run_frog_pet.bat` - source launcher for Windows.
 - `build_exe.bat` - PyInstaller build launcher.
